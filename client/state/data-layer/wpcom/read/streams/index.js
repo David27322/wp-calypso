@@ -358,6 +358,25 @@ const streamApis = {
 		apiVersion: '1',
 		pollQuery: () => getQueryStringForPoll( [], { number: 20 } ),
 	},
+	on_this_day: {
+		path: () => '/read/streams/on-this-day',
+		dateProperty: 'date',
+		apiNamespace: () => 'wpcom/v2',
+		query: ( extras, { streamKey } ) => {
+			const base = { ...extras, number: 15 };
+			if ( streamKey?.startsWith( 'on_this_day:' ) ) {
+				const parts = streamKey.split( ':' );
+				if ( parts.length >= 3 ) {
+					const month = parseInt( parts[ 1 ], 10 );
+					const day = parseInt( parts[ 2 ], 10 );
+					if ( Number.isFinite( month ) && Number.isFinite( day ) ) {
+						return getQueryString( { ...base, month, day } );
+					}
+				}
+			}
+			return getQueryString( base );
+		},
+	},
 };
 
 /**

@@ -206,6 +206,12 @@ const sections = [
 		group: 'sites',
 	},
 	{
+		name: 'podcast',
+		paths: [ '/podcast' ],
+		module: 'calypso/my-sites/podcast',
+		group: 'sites',
+	},
+	{
 		name: 'settings-security',
 		paths: [ '/settings/security' ],
 		module: 'calypso/my-sites/site-settings/settings-security',
@@ -478,6 +484,13 @@ const sections = [
 	},
 	{
 		name: 'reader',
+		paths: [ '/read/saved' ],
+		module: 'calypso/reader/saved-stream',
+		group: 'reader',
+		trackLoadPerformance: true,
+	},
+	{
+		name: 'reader',
 		paths: [
 			'/reader/search',
 			'/([a-z]{2,3}|[a-z]{2}-[a-z]{2})/reader/search',
@@ -487,12 +500,6 @@ const sections = [
 		group: 'reader',
 		enableLoggedOut: true,
 		trackLoadPerformance: true,
-	},
-	{
-		name: 'reader',
-		paths: [ '/reader/list' ],
-		module: 'calypso/reader/list',
-		group: 'reader',
 	},
 	{
 		name: 'reader',
@@ -507,6 +514,32 @@ const sections = [
 		module: 'calypso/reader/notifications',
 		group: 'reader',
 		trackLoadPerformance: true,
+	},
+	{
+		name: 'reader',
+		paths: [
+			'/reader/atmosphere',
+			'/reader/atmosphere/connect',
+			'/reader/atmosphere/:id',
+			'/reader/atmosphere/:id/:tab',
+			'/reader/atmosphere/:id/thread/:did/:rkey',
+		],
+		module: 'calypso/reader/atmosphere',
+		group: 'reader',
+		enableLoggedOut: false,
+	},
+	{
+		name: 'reader',
+		paths: [
+			'/reader/mastodon',
+			'/reader/mastodon/connect',
+			'/reader/mastodon/oauth-callback',
+			'/reader/mastodon/:id',
+			'/reader/mastodon/:id/:tab',
+		],
+		module: 'calypso/reader/mastodon',
+		group: 'reader',
+		enableLoggedOut: false,
 	},
 	{
 		name: 'reader',
