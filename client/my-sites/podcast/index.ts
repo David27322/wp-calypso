@@ -5,12 +5,13 @@ import { siteSettings } from 'calypso/my-sites/site-settings/settings-controller
 import { createPodcast } from './controller';
 
 export default function () {
-	page( '/podcast', siteSelection, sites, makeLayout, clientRender );
-	page( '/podcast/episodes', siteSelection, sites, makeLayout, clientRender );
-	page( '/podcast/distribution', siteSelection, sites, makeLayout, clientRender );
+	page( '/settings/podcast', siteSelection, sites, makeLayout, clientRender );
+	page( '/settings/podcast/episodes', siteSelection, sites, makeLayout, clientRender );
+	page( '/settings/podcast/distribution', siteSelection, sites, makeLayout, clientRender );
+	page( '/settings/podcast/settings', siteSelection, sites, makeLayout, clientRender );
 
 	page(
-		'/podcast/:site_id',
+		'/settings/podcast/:site_id',
 		siteSelection,
 		navigation,
 		siteSettings,
@@ -20,7 +21,7 @@ export default function () {
 	);
 
 	page(
-		'/podcast/:section(episodes|distribution)/:site_id',
+		'/settings/podcast/:section(episodes|distribution|settings)/:site_id',
 		siteSelection,
 		navigation,
 		siteSettings,
