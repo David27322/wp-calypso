@@ -119,6 +119,8 @@ import {
 	shouldRenderMonthlyRenewalOption,
 	getDIFMTieredPurchaseDetails,
 	canExplicitRenew,
+	isRechargeable,
+	isIncludedWithPlan,
 } from 'calypso/lib/purchases';
 import { getPurchaseCancellationFlowType } from 'calypso/lib/purchases/utils';
 import { hasCustomDomain } from 'calypso/lib/site/utils';
@@ -783,14 +785,16 @@ class ManagePurchase extends Component<
 		const isSplitEnabled = this.props.isSplitCancelRemoveEnabled;
 		const canRefund = hasAmountAvailableToRefund( purchase );
 		const autoRenewOn = !! purchase.isAutoRenewEnabled;
+		const willAutoRenew =
+			autoRenewOn && isRechargeable( purchase ) && ! isIncludedWithPlan( purchase );
 
 		// Visibility:
 		//   Off flag → mutually exclusive with Cancel (preserves today's behavior).
-		//   On flag  → show when the subscription is already off (auto-renew off,
-		//              expired), OR when auto-renew is still on and a refund is
-		//              available (the new dual-button case alongside Cancel).
+		//   On flag  → show when the subscription won't actually auto-charge (off,
+		//              no payment method, or included-with-plan), OR when it will
+		//              auto-charge and a refund is available (dual-button case).
 		if ( isSplitEnabled ) {
-			if ( autoRenewOn && ! canRefund ) {
+			if ( willAutoRenew && ! canRefund ) {
 				return null;
 			}
 		} else if ( canAutoRenewBeTurnedOff( purchase ) ) {
@@ -1042,7 +1046,12 @@ class ManagePurchase extends Component<
 		// button owns the auto-renew-off state. `canAutoRenewBeTurnedOff` returns
 		// true for refundable purchases even when auto-renew is already off, so
 		// the explicit `isAutoRenewEnabled` check is needed.
-		if ( isSplitEnabled && ! purchase.isAutoRenewEnabled ) {
+		if (
+			isSplitEnabled &&
+			( ! purchase.isAutoRenewEnabled ||
+				! isRechargeable( purchase ) ||
+				isIncludedWithPlan( purchase ) )
+		) {
 			return null;
 		}
 
