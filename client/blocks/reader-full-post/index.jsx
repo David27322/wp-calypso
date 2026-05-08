@@ -936,9 +936,6 @@ export class FullPostView extends Component {
 	}
 }
 
-const getPostSiteId = ( { post } ) =>
-	post && ! post.is_external && post.site_ID ? +post.site_ID : undefined;
-
 const ConnectedFullPostView = connect(
 	( state, ownProps ) => {
 		const { feedId, blogId, postId } = ownProps;
@@ -953,6 +950,7 @@ const ConnectedFullPostView = connect(
 			notificationsOpen: isNotificationsOpen( state ),
 			hasOrganization: hasReaderFollowOrganization( state, feedId, blogId ),
 			post,
+			siteId: ! isExternal && siteId ? +siteId : undefined,
 			liked: isLikedPost( state, siteId, post.ID ),
 			postKey,
 			currentPath,
@@ -991,7 +989,7 @@ const ConnectedFullPostView = connect(
 		showSelectedPost,
 		requestPostComments,
 	}
-)( withReaderSite( FullPostView, getPostSiteId ) );
+)( withReaderSite( FullPostView ) );
 
 const withFullPostNavigation = ( WrappedComponent ) =>
 	function FullPostNavigationContainer( props ) {

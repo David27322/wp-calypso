@@ -8,7 +8,6 @@ import { useSelector } from 'react-redux';
 import wpcomRequest from 'wpcom-proxy-request';
 import { SUPPORT_BLOG_ID } from 'calypso/blocks/inline-help/constants';
 import QueryReaderPost from 'calypso/components/data/query-reader-post';
-import { useReaderSite } from 'calypso/components/data/query-reader-site/use-reader-site';
 import { getPostByKey } from 'calypso/state/reader/posts/selectors';
 import Placeholders from './placeholders';
 
@@ -53,9 +52,7 @@ const DialogContent = ( { postId, blogId, articleUrl } ) => {
 	const postKey = useSupportArticleAlternatePostKey( blogId ?? SUPPORT_BLOG_ID, postId );
 	const post = useSelector( ( state ) => getPostByKey( state, postKey ) );
 	const isLoading = ! post || ! postKey;
-	const siteId = post?.site_ID;
 	const shouldQueryReaderPost = ! post && postKey;
-	useReaderSite( siteId );
 
 	useEffect( () => {
 		//If a url includes an anchor, let's scroll this into view!

@@ -61,9 +61,6 @@ class ReaderPostCardAdapter extends Component {
 	}
 }
 
-const getPostSiteId = ( { post } ) =>
-	post && ! post.is_external && post.site_ID ? +post.site_ID : undefined;
-
 export default connect( ( state, ownProps ) => {
 	const post = ownProps.post;
 	const siteId = post?.site_ID;
@@ -79,6 +76,7 @@ export default connect( ( state, ownProps ) => {
 
 	return {
 		feed: feed,
+		siteId: isExternal ? undefined : siteId,
 		commentsApiDisabled: isExternal ? false : isCommentsApiDisabled( state, siteId ),
 	};
-} )( withReaderSite( ReaderPostCardAdapter, getPostSiteId ) );
+} )( withReaderSite( ReaderPostCardAdapter ) );
