@@ -10,6 +10,7 @@ import { Text } from '../../../components/text';
 import { DisplayVariant } from '../../../utils/purchase';
 import {
 	getCancelLossIntro,
+	getEarliestExpiryDate,
 	getFallbackLossItems,
 	getRemoveLossIntro,
 	getSingleItemCancelCopy,
@@ -57,8 +58,11 @@ const CancelPurchaseFeatureList = ( {
 	// Remove happens immediately, no future date to surface.
 	// Use non-breaking spaces in the formatted date so it never wraps mid-date
 	// (e.g. "April\n16, 2027").
-	const fullExpiryDate = purchase.expiry_date
-		? intlFormat( purchase.expiry_date, { dateStyle: 'long' }, { locale: 'en-US' } ).replace(
+	const expirySource = additionalPurchases?.length
+		? getEarliestExpiryDate( [ purchase, ...additionalPurchases ] )
+		: purchase.expiry_date;
+	const fullExpiryDate = expirySource
+		? intlFormat( expirySource, { dateStyle: 'long' }, { locale: 'en-US' } ).replace(
 				/ /g,
 				'\u00a0'
 		  )

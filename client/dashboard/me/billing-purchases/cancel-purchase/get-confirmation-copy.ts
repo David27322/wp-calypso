@@ -191,16 +191,26 @@ export function buildCategoriesNounPhrase( purchases: PurchaseForCopy[] ): strin
 			nouns[ 1 ]
 		);
 	}
-	const allButLast = nouns.slice( 0, -1 ).join( ', ' );
+	if ( nouns.length === 3 ) {
+		return sprintf(
+			/* translators: joins three category nouns, e.g. "plan, domain, and email" */
+			__( '%1$s, %2$s, and %3$s' ),
+			nouns[ 0 ],
+			nouns[ 1 ],
+			nouns[ 2 ]
+		);
+	}
 	return sprintf(
-		/* translators: joins multiple category nouns with serial comma, e.g. "plan, domain, and email" */
-		__( '%1$s, and %2$s' ),
-		allButLast,
-		nouns[ nouns.length - 1 ]
+		/* translators: joins four category nouns, e.g. "plan, domain, email, and subscription" */
+		__( '%1$s, %2$s, %3$s, and %4$s' ),
+		nouns[ 0 ],
+		nouns[ 1 ],
+		nouns[ 2 ],
+		nouns[ 3 ]
 	);
 }
 
-function getEarliestExpiryDate( purchases: PurchaseForCopy[] ): string {
+export function getEarliestExpiryDate( purchases: PurchaseForCopy[] ): string {
 	let earliest = '';
 	let earliestTime = Infinity;
 	for ( const p of purchases ) {

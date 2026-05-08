@@ -288,6 +288,10 @@ export const purchaseSettingsIndexRoute = createRoute( {
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
 
+		// Preload user purchases so CancelOrRemoveActionButton and
+		// ManageSubscriptionCard have data on first render (deep links).
+		await queryClient.ensureQueryData( userPurchasesQuery() );
+
 		// Preload site and storage data for wpcom plans
 		if ( purchase.site_slug && purchase.blog_id && ! purchase.is_attached_to_holding_site ) {
 			await Promise.all( [

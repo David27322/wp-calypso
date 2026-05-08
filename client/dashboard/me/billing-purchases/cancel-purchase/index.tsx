@@ -1663,7 +1663,7 @@ function CancelPurchaseInner() {
 									selectedDomain={ selectedDomain }
 									state={ state }
 									purchaseCancelFeatures={ purchaseCancelFeatures }
-									isBusy={ isMutationPending }
+									isBusy={ isMutationPending || state.isLoading }
 									additionalPurchases={ additionalPurchasesForCopy }
 									cancellationFeatures={ dedupedCancellationFeatures }
 									onCancelConfirmationStateChange={ onCancelConfirmationStateChange }
