@@ -259,13 +259,13 @@ export default function SiteLevelActions() {
 			case 'cancel':
 				return (
 					<Button variant="primary" isDestructive onClick={ handleContinue }>
-						{ __( 'Continue to cancel' ) }
+						{ __( 'Continue cancellation' ) }
 					</Button>
 				);
 			case 'remove':
 				return (
 					<Button variant="primary" isDestructive onClick={ handleContinue }>
-						{ __( 'Continue to remove' ) }
+						{ __( 'Continue removal' ) }
 					</Button>
 				);
 			case 'auto-renew':
