@@ -160,7 +160,7 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 				setIsProceeding( false );
 			}
 		},
-		[ validate, formData, onContinue, dispatch, updateValidationError, translate ]
+		[ validate, formData, onContinue, dispatch ]
 	);
 
 	const closeDuplicateModal = useCallback( () => {
