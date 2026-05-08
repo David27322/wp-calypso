@@ -15,6 +15,7 @@ import {
 	getSingleItemCancelCopy,
 	getSingleItemRemoveCopy,
 } from './get-confirmation-copy';
+import type { PurchaseForCopy } from './get-confirmation-copy';
 import type { Purchase, CancellationFeature } from '@automattic/api-core';
 
 type FeatureObject = {
@@ -27,11 +28,13 @@ const CancelPurchaseFeatureList = ( {
 	displayVariant,
 	cancellationFeatures,
 	cancellationChanges,
+	additionalPurchases,
 }: {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
 	cancellationFeatures: CancellationFeature[];
 	cancellationChanges: FeatureObject[];
+	additionalPurchases?: PurchaseForCopy[];
 } ) => {
 	// When the server returns no feature list, fall back to a per-product-type
 	// item so every confirmation screen shows at least one concrete thing the
@@ -62,12 +65,12 @@ const CancelPurchaseFeatureList = ( {
 		: '';
 	const introCopy =
 		displayVariant === 'remove'
-			? getRemoveLossIntro( purchase )
-			: getCancelLossIntro( purchase, fullExpiryDate );
+			? getRemoveLossIntro( purchase, additionalPurchases )
+			: getCancelLossIntro( purchase, fullExpiryDate, additionalPurchases );
 
 	return (
 		<VStack spacing={ 6 }>
-			{ lossItems.length === 1 ? (
+			{ lossItems.length === 1 && ! additionalPurchases?.length ? (
 				<Text as="p">
 					{ displayVariant === 'remove'
 						? getSingleItemRemoveCopy( purchase )

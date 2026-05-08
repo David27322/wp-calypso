@@ -8,6 +8,7 @@ import {
 import {
 	domainQuery,
 	purchaseQuery,
+	userPurchasesQuery,
 	userPurchaseSetAutoRenewQuery,
 	siteDifmWebsiteContentQuery,
 	siteJetpackKeysQuery,
@@ -52,7 +53,11 @@ import Breadcrumbs from '../../../app/breadcrumbs';
 import { useLocale } from '../../../app/locale';
 import { domainRoute } from '../../../app/router/domains';
 import { emailsRoute } from '../../../app/router/emails';
-import { cancelPurchaseRoute, purchaseSettingsRoute } from '../../../app/router/me';
+import {
+	cancelPurchaseRoute,
+	purchaseSettingsRoute,
+	siteActionsRoute,
+} from '../../../app/router/me';
 import { getCurrentDashboard } from '../../../app/routing';
 import { ActionList } from '../../../components/action-list';
 import { Card, CardBody } from '../../../components/card';
@@ -275,17 +280,37 @@ function CancelOrRemoveActionButton( { purchase }: { purchase: Purchase } ) {
 	const navigate = useNavigate();
 	const locale = useLocale();
 	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
+	const { data: allPurchases } = useQuery( userPurchasesQuery() );
 
 	// FIXME: render renderWordAdsEligibilityWarningDialog for refund/cancel
 	// FIXME: render renderNonPrimaryDomainWarningDialog for refund/cancel
 	// FIXME: render "Domain transfers can take anywhere from five to seven days to complete." next to cancel button (see domainTransferDuration)
 
-	const goToCancel = ( intent?: 'cancel' | 'remove' ) =>
+	const goToCancel = ( intent?: 'cancel' | 'remove' ) => {
+		if ( isSplitEnabled && intent ) {
+			const sitePurchases = ( allPurchases ?? [] ).filter(
+				( p ) => p.blog_id === purchase.blog_id
+			);
+			const eligible =
+				intent === 'cancel'
+					? sitePurchases.filter( ( p ) => p.is_auto_renew_enabled || p.ID === purchase.ID )
+					: sitePurchases;
+
+			if ( eligible.length > 1 ) {
+				navigate( {
+					to: siteActionsRoute.fullPath,
+					params: { purchaseId: purchase.ID },
+					search: { action: intent },
+				} );
+				return;
+			}
+		}
 		navigate( {
 			to: cancelPurchaseRoute.fullPath,
 			params: { purchaseId: purchase.ID },
 			...( intent ? { search: { intent } } : {} ),
 		} );
+	};
 
 	if ( isSplitEnabled ) {
 		const hasRefund = hasAmountAvailableToRefund( purchase );
@@ -770,6 +795,9 @@ function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 		isPending: isMutationPending,
 	} = useMutation( userPurchaseSetAutoRenewQuery() );
 	const { user } = useAuth();
+	const navigate = useNavigate();
+	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
+	const { data: allPurchases } = useQuery( userPurchasesQuery() );
 	return (
 		<Card>
 			<CardBody>
@@ -779,6 +807,22 @@ function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 					form={ form }
 					onChange={ ( newData ) => {
 						if ( newData.is_auto_renew_enabled !== purchase.is_auto_renew_enabled ) {
+							if ( ! newData.is_auto_renew_enabled && isSplitEnabled ) {
+								const sitePurchases = ( allPurchases ?? [] ).filter(
+									( p ) => p.blog_id === purchase.blog_id
+								);
+								const eligible = sitePurchases.filter(
+									( p ) => p.is_auto_renew_enabled || p.ID === purchase.ID
+								);
+								if ( eligible.length > 1 ) {
+									navigate( {
+										to: siteActionsRoute.fullPath,
+										params: { purchaseId: purchase.ID },
+										search: { action: 'auto-renew' as const },
+									} );
+									return;
+								}
+							}
 							setAutoRenew( { purchaseId: purchase.ID, autoRenew: newData.is_auto_renew_enabled } );
 						}
 					} }

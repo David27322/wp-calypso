@@ -11,7 +11,7 @@ import {
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { useEffect, useState, Fragment } from 'react';
+import { Fragment, useLayoutEffect, useState } from 'react';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { useLocale } from '../../../app/locale';
 import {
@@ -179,7 +179,7 @@ export default function SiteLevelActions() {
 
 	const shouldBypass = ! isSplitEnabled || ( ! isLoading && eligiblePurchases.length <= 1 );
 
-	useEffect( () => {
+	useLayoutEffect( () => {
 		if ( ! shouldBypass ) {
 			return;
 		}
@@ -192,7 +192,10 @@ export default function SiteLevelActions() {
 		navigate( {
 			to: cancelPurchaseRoute.fullPath,
 			params: { purchaseId: purchase.ID },
-			search: { intent: getCancelIntent( action ) },
+			search: {
+				intent: getCancelIntent( action ),
+				...( action === 'auto-renew' ? { source: 'auto-renew-toggle' as const } : {} ),
+			},
 			replace: true,
 		} );
 	}, [ shouldBypass, action, purchase, navigate, purchaseId ] );
@@ -228,6 +231,7 @@ export default function SiteLevelActions() {
 			search: {
 				intent: getCancelIntent( action ),
 				...( additionalIds.length > 0 ? { additionalPurchaseIds: additionalIds.join( ',' ) } : {} ),
+				...( action === 'auto-renew' ? { source: 'auto-renew-toggle' as const } : {} ),
 			},
 		} );
 	};
@@ -258,7 +262,7 @@ export default function SiteLevelActions() {
 			case 'auto-renew':
 				return (
 					<Button variant="primary" isDestructive onClick={ handleContinue }>
-						{ __( 'Turn off auto-renew' ) }
+						{ __( 'Continue turning off auto-renew' ) }
 					</Button>
 				);
 			default:

@@ -26,7 +26,7 @@ import {
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { invokeSurvicateEvent } from '@automattic/survicate';
-import { useSuspenseQuery, useQuery, useMutation } from '@tanstack/react-query';
+import { useSuspenseQuery, useQuery, useQueries, useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -86,6 +86,7 @@ import RefundEligibilityNotice from './refund-eligibility-notice';
 import TimeRemainingNotice from './time-remaining-notice';
 import { useCancelMutationOnConfirm } from './use-cancel-mutation-on-confirm';
 import { useIsSplitCancelRemoveEnabled } from './use-is-split-cancel-remove-enabled';
+import type { PurchaseForCopy } from './get-confirmation-copy';
 import type { CancelPurchaseState } from './types';
 import type {
 	Purchase,
@@ -103,10 +104,18 @@ type TopNoticeArgs = {
 	displayVariant: 'cancel' | 'remove';
 	purchase: Purchase;
 	intent: 'cancel' | 'remove' | null;
+	additionalPurchases?: PurchaseForCopy[];
 };
 
 function renderTopNotice( args: TopNoticeArgs ) {
-	const { surveyShown, showDomainOptionsStep, displayVariant, purchase, intent } = args;
+	const {
+		surveyShown,
+		showDomainOptionsStep,
+		displayVariant,
+		purchase,
+		intent,
+		additionalPurchases,
+	} = args;
 
 	if ( surveyShown || showDomainOptionsStep ) {
 		return null;
@@ -124,6 +133,7 @@ function renderTopNotice( args: TopNoticeArgs ) {
 			purchase={ purchase }
 			displayVariant={ displayVariant }
 			intent={ intent }
+			additionalPurchases={ additionalPurchases }
 		/>
 	);
 }
@@ -459,9 +469,53 @@ function CancelPurchaseInner() {
 	// Settings (behind the split cancel/remove experiment). When present,
 	// it drives both the screen variant (copy) and the backend mutation.
 	// When absent (flag-off, old deep link), fall back to today's flowType heuristic.
-	const intent = getCancelIntentFromSearch( useSearch( { from: cancelPurchaseRoute.fullPath } ) );
+	const cancelSearch = useSearch( { from: cancelPurchaseRoute.fullPath } );
+	const intent = getCancelIntentFromSearch( cancelSearch );
 	const displayVariant = getDisplayVariant( intent, flowType );
 	const mutationFlowType = getMutationFlowType( intent, purchase );
+
+	// Parse additional purchase IDs from the site-level interstitial
+	const rawAdditionalIds = cancelSearch.additionalPurchaseIds;
+	const additionalPurchaseIds: number[] = rawAdditionalIds
+		? rawAdditionalIds
+				.split( ',' )
+				.map( Number )
+				.filter( ( id: number ) => id > 0 && Number.isFinite( id ) )
+		: [];
+	const additionalPurchases = sitePurchases.filter( ( p ) =>
+		additionalPurchaseIds.includes( p.ID )
+	);
+
+	// Fetch cancellation features for additional purchases (loader prefetched these)
+	const additionalFeaturesQueries = useQueries( {
+		queries: additionalPurchaseIds.map( ( id ) => purchaseCancelFeaturesQuery( id ) ),
+	} );
+	const allCancellationFeatures = [
+		...( purchaseCancelFeatures?.features ?? [] ),
+		...additionalFeaturesQueries.flatMap( ( q ) => q.data?.features ?? [] ),
+	];
+	const seen = new Set< string >();
+	const dedupedCancellationFeatures = allCancellationFeatures.filter( ( f ) => {
+		if ( seen.has( f.feature_id ) ) {
+			return false;
+		}
+		seen.add( f.feature_id );
+		return true;
+	} );
+
+	// Narrow to PurchaseForCopy for the copy helpers
+	const additionalPurchasesForCopy: PurchaseForCopy[] = additionalPurchases.map( ( p ) => ( {
+		is_plan: p.is_plan,
+		is_domain_registration: p.is_domain_registration,
+		is_jetpack_plan_or_product: p.is_jetpack_plan_or_product,
+		product_slug: p.product_slug,
+		product_name: p.product_name,
+		product_type: p.product_type,
+		expiry_date: p.expiry_date,
+		expiry_status: p.expiry_status,
+		meta: p.meta,
+		domain: p.domain,
+	} ) );
 
 	const cancellationOffer = cancellationOffers?.length ? cancellationOffers[ 0 ] : undefined;
 
@@ -818,6 +872,42 @@ function CancelPurchaseInner() {
 		return mutationFlowType;
 	};
 
+	// Process additional purchases selected on the site-level interstitial.
+	// Runs after the primary purchase mutation succeeds. Sequential processing,
+	// individual failures are non-fatal — the primary already succeeded.
+	const processAdditionalPurchases = async (): Promise< number > => {
+		if ( ! additionalPurchases.length ) {
+			return 0;
+		}
+		let count = 0;
+		for ( const p of additionalPurchases ) {
+			try {
+				if ( intent === 'remove' ) {
+					if ( hasAmountAvailableToRefund( p ) ) {
+						await cancelAndRefundMutation.mutateAsync( {
+							purchaseId: p.ID,
+							options: { product_id: p.product_id, cancel_bundled_domain: false },
+						} );
+					} else {
+						await setPurchaseAutoRenewMutation.mutateAsync( {
+							purchaseId: p.ID,
+							autoRenew: false,
+						} );
+					}
+				} else {
+					await setPurchaseAutoRenewMutation.mutateAsync( {
+						purchaseId: p.ID,
+						autoRenew: false,
+					} );
+				}
+				count++;
+			} catch {
+				// Individual failures are non-fatal — primary already succeeded
+			}
+		}
+		return count;
+	};
+
 	// Fire the cancel mutation at confirm-time and only advance to the survey
 	// once it resolves. The snackbar is deferred to onSurveyComplete so it
 	// shows on the destination (purchase management) screen, not mid-survey.
@@ -1067,10 +1157,11 @@ function CancelPurchaseInner() {
 					},
 				},
 				{
-					onSuccess: () => {
+					onSuccess: async () => {
 						if ( purchase.is_plan ) {
 							cancelAllMarketplaceSubscriptions();
 						}
+						await processAdditionalPurchases();
 						invokeSurvicateEvent( 'purchaseRefunded' );
 						navigate( {
 							to: purchaseSettingsRoute.fullPath,
@@ -1089,7 +1180,8 @@ function CancelPurchaseInner() {
 		setPurchaseAutoRenewMutation.mutate(
 			{ purchaseId: purchase.ID, autoRenew: false },
 			{
-				onSuccess: () => {
+				onSuccess: async () => {
+					await processAdditionalPurchases();
 					navigate( {
 						to: purchaseSettingsRoute.fullPath,
 						params: { purchaseId: purchase.ID },
@@ -1120,7 +1212,8 @@ function CancelPurchaseInner() {
 		}
 
 		removePurchaseMutator.mutate( purchase.ID, {
-			onSuccess: () => {
+			onSuccess: async () => {
+				await processAdditionalPurchases();
 				invokeSurvicateEvent( 'purchaseRemoved' );
 				navigate( {
 					to: purchaseSettingsRoute.fullPath,
@@ -1149,7 +1242,8 @@ function CancelPurchaseInner() {
 		setPurchaseAutoRenewMutation.mutate(
 			{ purchaseId: purchase.ID, autoRenew: false },
 			{
-				onSuccess: () => {
+				onSuccess: async () => {
+					await processAdditionalPurchases();
 					invokeSurvicateEvent( 'purchaseCancelled' );
 					navigate( {
 						to: purchaseSettingsRoute.fullPath,
@@ -1175,7 +1269,7 @@ function CancelPurchaseInner() {
 		);
 	};
 
-	const onSurveyComplete = () => {
+	const onSurveyComplete = async () => {
 		// Set loading state to show busy button
 		setState( ( state ) => ( { ...state, isLoading: true } ) );
 
@@ -1183,8 +1277,10 @@ function CancelPurchaseInner() {
 
 		if ( shouldFireMutationOnConfirm() ) {
 			// Cancel intent: the mutation already fired at confirm-click via
-			// fireMutationFromConfirm. Navigate with the appropriate search param
-			// so the inline notice renders on the destination screen.
+			// fireMutationFromConfirm. Process additional purchases from the
+			// site-level interstitial, then navigate with the appropriate
+			// search param so the inline notice renders on the destination screen.
+			await processAdditionalPurchases();
 			navigate( {
 				to: purchaseSettingsRoute.fullPath,
 				params: { purchaseId: purchase.ID },
@@ -1521,6 +1617,7 @@ function CancelPurchaseInner() {
 							purchase={ purchase }
 							surveyStep={ state.surveyStep }
 							surveyShown={ state.surveyShown }
+							additionalPurchases={ additionalPurchasesForCopy }
 						/>
 					}
 					prefix={ <Breadcrumbs length={ 4 } /> }
@@ -1533,6 +1630,7 @@ function CancelPurchaseInner() {
 				displayVariant,
 				purchase,
 				intent,
+				additionalPurchases: additionalPurchasesForCopy,
 			} ) }
 		>
 			{ isSolutionsStep ? (
@@ -1552,6 +1650,8 @@ function CancelPurchaseInner() {
 									state={ state }
 									purchaseCancelFeatures={ purchaseCancelFeatures }
 									isBusy={ isMutationPending }
+									additionalPurchases={ additionalPurchasesForCopy }
+									cancellationFeatures={ dedupedCancellationFeatures }
 									onCancelConfirmationStateChange={ onCancelConfirmationStateChange }
 									onDomainConfirmationChange={ onDomainConfirmationChange }
 									onCustomerConfirmedUnderstandingChange={ onCustomerConfirmedUnderstandingChange }

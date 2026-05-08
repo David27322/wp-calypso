@@ -404,7 +404,13 @@ export const cancelPurchaseRoute = createRoute( {
 	},
 	getParentRoute: () => purchaseSettingsRoute,
 	path: 'cancel',
-	validateSearch: ( search ): { intent?: 'cancel' | 'remove'; additionalPurchaseIds?: string } => {
+	validateSearch: (
+		search
+	): {
+		intent?: 'cancel' | 'remove';
+		additionalPurchaseIds?: string;
+		source?: 'auto-renew-toggle';
+	} => {
 		return {
 			...( search.intent === 'cancel' || search.intent === 'remove'
 				? { intent: search.intent }
@@ -412,21 +418,33 @@ export const cancelPurchaseRoute = createRoute( {
 			...( typeof search.additionalPurchaseIds === 'string'
 				? { additionalPurchaseIds: search.additionalPurchaseIds }
 				: {} ),
+			...( search.source === 'auto-renew-toggle' ? { source: 'auto-renew-toggle' as const } : {} ),
 		};
 	},
-	loaderDeps: ( { search } ) => ( { intent: search.intent } ),
-	loader: async ( { parentMatchPromise, deps: { intent } } ) => {
+	loaderDeps: ( { search } ) => ( {
+		intent: search.intent,
+		additionalPurchaseIds: search.additionalPurchaseIds,
+	} ),
+	loader: async ( { parentMatchPromise, deps: { intent, additionalPurchaseIds } } ) => {
 		const parentMatch = await parentMatchPromise;
 		const purchase = parentMatch.loaderData?.purchase;
 		if ( ! purchase ) {
 			return { purchase: undefined, intent };
 		}
+		const additionalIds =
+			additionalPurchaseIds
+				?.split( ',' )
+				.map( Number )
+				.filter( ( id ) => id > 0 ) ?? [];
 		await Promise.all( [
 			queryClient.ensureQueryData( sitePurchasesQuery( purchase.blog_id ) ),
 			queryClient.ensureQueryData( productsQuery() ),
 			queryClient.ensureQueryData( siteFeaturesQuery( purchase.blog_id ) ),
 			queryClient.ensureQueryData( plansQuery() ),
 			queryClient.ensureQueryData( purchaseCancelFeaturesQuery( purchase.ID ) ),
+			...additionalIds.map( ( id ) =>
+				queryClient.ensureQueryData( purchaseCancelFeaturesQuery( id ) )
+			),
 		] );
 		return { purchase, intent };
 	},
