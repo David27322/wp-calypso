@@ -1161,12 +1161,15 @@ function CancelPurchaseInner() {
 						if ( purchase.is_plan ) {
 							cancelAllMarketplaceSubscriptions();
 						}
-						await processAdditionalPurchases();
+						const additionalCount = await processAdditionalPurchases();
 						invokeSurvicateEvent( 'purchaseRefunded' );
 						navigate( {
 							to: purchaseSettingsRoute.fullPath,
 							params: { purchaseId: purchase.ID },
-							search: { refunded: true },
+							search: {
+								refunded: true,
+								...( 1 + additionalCount > 1 ? { cancelledCount: 1 + additionalCount } : {} ),
+							},
 						} );
 					},
 					onError: ( error: Error ) => {
@@ -1181,11 +1184,15 @@ function CancelPurchaseInner() {
 			{ purchaseId: purchase.ID, autoRenew: false },
 			{
 				onSuccess: async () => {
-					await processAdditionalPurchases();
+					const additionalCount = await processAdditionalPurchases();
+					const cancelledCount = 1 + additionalCount;
 					navigate( {
 						to: purchaseSettingsRoute.fullPath,
 						params: { purchaseId: purchase.ID },
-						search: { cancelled: true },
+						search: {
+							cancelled: true,
+							...( cancelledCount > 1 ? { cancelledCount } : {} ),
+						},
 					} );
 				},
 				onError: () => {
@@ -1213,12 +1220,15 @@ function CancelPurchaseInner() {
 
 		removePurchaseMutator.mutate( purchase.ID, {
 			onSuccess: async () => {
-				await processAdditionalPurchases();
+				const additionalCount = await processAdditionalPurchases();
 				invokeSurvicateEvent( 'purchaseRemoved' );
 				navigate( {
 					to: purchaseSettingsRoute.fullPath,
 					params: { purchaseId: purchase.ID },
-					search: { cancelled: true },
+					search: {
+						cancelled: true,
+						...( 1 + additionalCount > 1 ? { cancelledCount: 1 + additionalCount } : {} ),
+					},
 				} );
 			},
 			onError: () => {
@@ -1243,12 +1253,15 @@ function CancelPurchaseInner() {
 			{ purchaseId: purchase.ID, autoRenew: false },
 			{
 				onSuccess: async () => {
-					await processAdditionalPurchases();
+					const additionalCount = await processAdditionalPurchases();
 					invokeSurvicateEvent( 'purchaseCancelled' );
 					navigate( {
 						to: purchaseSettingsRoute.fullPath,
 						params: { purchaseId: purchase.ID },
-						search: { cancelled: true },
+						search: {
+							cancelled: true,
+							...( 1 + additionalCount > 1 ? { cancelledCount: 1 + additionalCount } : {} ),
+						},
 					} );
 				},
 				onError: () => {
@@ -1280,14 +1293,15 @@ function CancelPurchaseInner() {
 			// fireMutationFromConfirm. Process additional purchases from the
 			// site-level interstitial, then navigate with the appropriate
 			// search param so the inline notice renders on the destination screen.
-			await processAdditionalPurchases();
+			const additionalCount = await processAdditionalPurchases();
+			const cancelledCount = 1 + additionalCount;
 			navigate( {
 				to: purchaseSettingsRoute.fullPath,
 				params: { purchaseId: purchase.ID },
 				search:
 					effectiveFlowType === CANCEL_FLOW_TYPE.CANCEL_WITH_REFUND
-						? { refunded: true }
-						: { cancelled: true },
+						? { refunded: true, ...( cancelledCount > 1 ? { cancelledCount } : {} ) }
+						: { cancelled: true, ...( cancelledCount > 1 ? { cancelledCount } : {} ) },
 			} );
 			return;
 		}
