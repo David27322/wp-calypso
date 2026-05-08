@@ -9,7 +9,6 @@ import {
 	domainQuery,
 	purchaseQuery,
 	userPurchaseSetAutoRenewQuery,
-	userPurchasesQuery,
 	siteDifmWebsiteContentQuery,
 	siteJetpackKeysQuery,
 	reinstallMarketplacePluginsQuery,
@@ -53,11 +52,7 @@ import Breadcrumbs from '../../../app/breadcrumbs';
 import { useLocale } from '../../../app/locale';
 import { domainRoute } from '../../../app/router/domains';
 import { emailsRoute } from '../../../app/router/emails';
-import {
-	cancelPurchaseRoute,
-	purchaseSettingsRoute,
-	siteActionsRoute,
-} from '../../../app/router/me';
+import { cancelPurchaseRoute, purchaseSettingsRoute } from '../../../app/router/me';
 import { getCurrentDashboard } from '../../../app/routing';
 import { ActionList } from '../../../components/action-list';
 import { Card, CardBody } from '../../../components/card';
@@ -491,13 +486,9 @@ function ReSubscribeActionButton( { purchase }: { purchase: Purchase } ) {
 
 function RenewActionButton( { purchase }: { purchase: Purchase } ) {
 	const { user } = useAuth();
-	const navigate = useNavigate();
 	const canBeRenewed =
 		purchase.can_explicit_renew && String( user.ID ) === String( purchase.user_id );
 	const { recordTracksEvent } = useAnalytics();
-	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
-	const { data: allPurchases = [] } = useQuery( userPurchasesQuery() );
-	const sitePurchases = allPurchases.filter( ( p ) => p.blog_id === purchase.blog_id );
 
 	if ( ! canBeRenewed ) {
 		return null;
@@ -515,15 +506,7 @@ function RenewActionButton( { purchase }: { purchase: Purchase } ) {
 						recordTracksEvent( 'calypso_purchases_renew_now_click', {
 							product_slug: purchase.product_slug,
 						} );
-						if ( isSplitEnabled && sitePurchases.length > 1 ) {
-							navigate( {
-								to: siteActionsRoute.fullPath,
-								params: { purchaseId: purchase.ID },
-								search: { action: 'renew' },
-							} );
-						} else {
-							renewPurchase( purchase );
-						}
+						renewPurchase( purchase );
 					} }
 				>
 					{ _x(
