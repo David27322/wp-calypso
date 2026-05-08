@@ -11,11 +11,10 @@ import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
 import ReaderPostOptionsMenu from 'calypso/blocks/reader-post-options-menu';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import QueryReaderSite from 'calypso/components/data/query-reader-site';
+import { useReaderSite } from 'calypso/components/data/query-reader-site/use-reader-site';
 import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { getPostUrl, getStreamUrl } from 'calypso/reader/route';
 import { getPostById } from 'calypso/state/reader/posts/selectors';
-import { getSite } from 'calypso/state/reader/sites/selectors';
 
 const noop = () => {};
 
@@ -103,13 +102,13 @@ function RelatedPostCardPlaceholder() {
 
 export function RelatedPostCard( {
 	post,
-	site,
 	siteId,
 	onPostClick = noop,
 	onSiteClick = noop,
 	followSource,
 } ) {
 	const [ isSuggestedFollowsModalOpen, setIsSuggestedFollowsModalOpen ] = useState( false );
+	const { site } = useReaderSite( siteId );
 	if ( ! post || post._state === 'minimal' || post._state === 'pending' ) {
 		return <RelatedPostCardPlaceholder />;
 	}
@@ -160,7 +159,6 @@ export function RelatedPostCard( {
 
 	return (
 		<Card className={ classes }>
-			{ siteId && ! site && <QueryReaderSite siteId={ siteId } /> }
 			<AuthorAndSiteFollow
 				post={ post }
 				site={ site }
@@ -196,10 +194,8 @@ export default connect( ( state, ownProps ) => {
 	const { post } = ownProps;
 	const actualPost = getPostById( state, post );
 	const siteId = post && post.site_ID;
-	const site = siteId && getSite( state, siteId );
 	return {
 		post: actualPost,
-		site,
 		siteId,
 	};
 } )( RelatedPostCard );

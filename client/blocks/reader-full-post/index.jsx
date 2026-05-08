@@ -21,7 +21,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import QueryPostLikes from 'calypso/components/data/query-post-likes';
 import QueryReaderFeed from 'calypso/components/data/query-reader-feed';
 import QueryReaderPost from 'calypso/components/data/query-reader-post';
-import QueryReaderSite from 'calypso/components/data/query-reader-site';
+import { withReaderSite } from 'calypso/components/data/query-reader-site/with-reader-site';
 import PostExcerpt from 'calypso/components/post-excerpt';
 import {
 	RelatedPostsFromSameSite,
@@ -58,7 +58,6 @@ import {
 	requestMarkAsSeenBlog,
 	requestMarkAsUnseenBlog,
 } from 'calypso/state/reader/seen-posts/actions';
-import { getSite } from 'calypso/state/reader/sites/selectors';
 import {
 	setViewingFullPostKey,
 	unsetViewingFullPostKey,
@@ -762,9 +761,6 @@ export class FullPostView extends Component {
 						/>
 					) }
 					{ post && post.feed_ID && <QueryReaderFeed feedId={ +post.feed_ID } /> }
-					{ post && ! post.is_external && post.site_ID && (
-						<QueryReaderSite siteId={ +post.site_ID } />
-					) }
 					{ referral && ! referralPost && <QueryReaderPost postKey={ referral } /> }
 					<QueryReaderPost postKey={ postKey } />
 					{ ! isLoading &&
@@ -940,6 +936,9 @@ export class FullPostView extends Component {
 	}
 }
 
+const getPostSiteId = ( { post } ) =>
+	post && ! post.is_external && post.site_ID ? +post.site_ID : undefined;
+
 const ConnectedFullPostView = connect(
 	( state, ownProps ) => {
 		const { feedId, blogId, postId } = ownProps;
@@ -962,9 +961,6 @@ const ConnectedFullPostView = connect(
 			commentsApiDisabled: isCommentsApiDisabled( state, siteId ),
 		};
 
-		if ( ! isExternal && siteId ) {
-			props.site = getSite( state, siteId );
-		}
 		if ( feedId ) {
 			props.feed = getFeed( state, feedId );
 
@@ -995,7 +991,7 @@ const ConnectedFullPostView = connect(
 		showSelectedPost,
 		requestPostComments,
 	}
-)( FullPostView );
+)( withReaderSite( FullPostView, getPostSiteId ) );
 
 const withFullPostNavigation = ( WrappedComponent ) =>
 	function FullPostNavigationContainer( props ) {
