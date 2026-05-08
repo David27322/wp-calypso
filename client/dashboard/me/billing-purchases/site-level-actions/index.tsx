@@ -224,10 +224,19 @@ export default function SiteLevelActions() {
 			return;
 		}
 
-		const additionalIds = selection.filter( ( id ) => id !== String( purchase.ID ) );
+		// Pick the most important selected purchase as the primary for the
+		// cancel route — plan > non-plan — so the survey matches the highest-
+		// value product. The rest become additionalPurchaseIds.
+		const selectedPurchases = eligiblePurchases.filter( ( p ) =>
+			selection.includes( String( p.ID ) )
+		);
+		const primaryPurchase = selectedPurchases.find( ( p ) => p.is_plan ) ?? selectedPurchases[ 0 ];
+		const additionalIds = selectedPurchases
+			.filter( ( p ) => p.ID !== primaryPurchase.ID )
+			.map( ( p ) => String( p.ID ) );
 		navigate( {
 			to: cancelPurchaseRoute.fullPath,
-			params: { purchaseId: purchase.ID },
+			params: { purchaseId: primaryPurchase.ID },
 			search: {
 				intent: getCancelIntent( action ),
 				...( additionalIds.length > 0 ? { additionalPurchaseIds: additionalIds.join( ',' ) } : {} ),
