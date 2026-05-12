@@ -207,13 +207,7 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 	const supportFormEmail = withEmail ? formData.email : user?.email;
 	const supportFormName = `${ formData.firstName ?? '' } ${ formData.lastName ?? '' }`.trim();
 	const supportDefaultMessage = translate(
-		'I tried to sign up for Automattic for Agencies with the agency name "%(agencyName)s" (%(agencyUrl)s) but was told my agency may already exist. I need help getting access.',
-		{
-			args: {
-				agencyName: formData.agencyName ?? '',
-				agencyUrl: formData.agencyUrl ?? '',
-			},
-		}
+		'I tried to sign up for Automattic for Agencies but was told my agency may already exist. I need help getting access.'
 	);
 
 	const getInternalFlagsReason = () => {

@@ -152,7 +152,11 @@ export default function UserContactSupportModalForm( {
 			...( site && { site } ),
 			...( pressableContactType && { contact_type: pressableContactType } ),
 			...( pressable_id && { pressable_id } ),
-			...( isAnonymousMode && { tags: [ 'a4a_duplicate_signup_blocked' ] } ),
+			...( isAnonymousMode && {
+				tags: [ 'a4a_duplicate_signup_blocked' ],
+				signup_agency_name: anonymousAtSignup?.agencyName,
+				signup_agency_url: anonymousAtSignup?.agencyUrl,
+			} ),
 		};
 
 		submit( formData );
