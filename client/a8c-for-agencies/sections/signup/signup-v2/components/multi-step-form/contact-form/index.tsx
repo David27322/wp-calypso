@@ -139,12 +139,9 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 			// duplicate-agency check.
 			if ( isDeniedNonUniqueDomain( agencyUrl, nonUniqueDomains ) ) {
 				dispatch(
-					recordTracksEvent(
-						'calypso_a4a_agency_signup_form_non_unique_domain_validation_shown',
-						{
-							agencyUrl,
-						}
-					)
+					recordTracksEvent( 'calypso_a4a_agency_signup_form_non_unique_domain_validation_shown', {
+						agencyUrl,
+					} )
 				);
 				updateValidationError( {
 					agencyUrl: translate( "Please enter your agency's actual website address." ),
