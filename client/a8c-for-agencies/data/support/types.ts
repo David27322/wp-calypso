@@ -22,4 +22,6 @@ export interface SubmitContactSupportParams {
 	feature?: string;
 	inspiration?: string;
 	workflow?: string;
+	signup_agency_name?: string;
+	signup_agency_url?: string;
 }

@@ -33,7 +33,6 @@ import './style.scss';
 type SignupContext = {
 	is_automattician: boolean;
 	is_proxied: boolean;
-	is_staging: boolean;
 	non_unique_domains: string[];
 };
 
@@ -41,17 +40,25 @@ function useSignupContext(): SignupContext | null {
 	const [ context, setContext ] = useState< SignupContext | null >( null );
 
 	useEffect( () => {
+		let cancelled = false;
 		wpcom.req
 			.get( {
 				path: '/agency/signup-context',
 				apiNamespace: 'wpcom/v2',
 			} )
 			.then( ( response: SignupContext ) => {
-				setContext( response );
+				if ( ! cancelled ) {
+					setContext( response );
+				}
 			} )
 			.catch( () => {
-				setContext( null );
+				if ( ! cancelled ) {
+					setContext( null );
+				}
 			} );
+		return () => {
+			cancelled = true;
+		};
 	}, [] );
 
 	return context;
@@ -127,18 +134,22 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 
 			const agencyUrl = formData.agencyUrl ?? '';
 
-			// Non-unique domains (gmail.com, facebook.com, etc.) can't produce
-			// meaningful duplicate-agency matches, so skip the duplicate check
-			// entirely and let the signup proceed.  Risk review still fires
-			// independently based on the owner's email domain.
+			// Non-unique domains (gmail.com, facebook.com, etc.) aren't real
+			// agency websites. Show a validation error instead of running the
+			// duplicate-agency check.
 			if ( isDeniedNonUniqueDomain( agencyUrl, nonUniqueDomains ) ) {
 				dispatch(
-					recordTracksEvent( 'calypso_a4a_agency_signup_form_non_unique_domain_skipped', {
-						agencyUrl,
-					} )
+					recordTracksEvent(
+						'calypso_a4a_agency_signup_form_non_unique_domain_validation_shown',
+						{
+							agencyUrl,
+						}
+					)
 				);
+				updateValidationError( {
+					agencyUrl: translate( "Please enter your agency's actual website address." ),
+				} );
 				setIsProceeding( false );
-				onContinue( formData );
 				return;
 			}
 
@@ -164,7 +175,7 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 				setIsProceeding( false );
 			}
 		},
-		[ validate, formData, onContinue, dispatch, nonUniqueDomains ]
+		[ validate, formData, onContinue, dispatch, nonUniqueDomains, updateValidationError, translate ]
 	);
 
 	const closeDuplicateModal = useCallback( () => {
@@ -403,7 +414,7 @@ const SignupContactForm = ( { onContinue, initialFormData, withEmail = false }: 
 						{ showInternalFlags && (
 							<div className="signup-contact-form__internal-flags">
 								<Text>
-									<strong>{ translate( 'Internal Flags' ) }</strong>
+									<strong>{ translate( 'Internal flags' ) }</strong>
 								</Text>
 								<Text className="signup-contact-form__internal-flags-reason">
 									<em>{ getInternalFlagsReason() }</em>
