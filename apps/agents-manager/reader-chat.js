@@ -152,6 +152,22 @@ function injectScopedReset() {
 			left: 16px !important;
 			right: auto !important;
 		}
+		/*
+		 * Footer suggestions are positioned above the composer by Agenttic UI.
+		 * Give that floating strip its own opaque surface so underlying chat
+		 * content doesn't show through between chips on public blog themes.
+		 */
+		.agents-manager-chat--undocked [data-slot="chat-footer"] > [data-slot="suggestions"] {
+			background: var( --color-background, #ffffff ) !important;
+			border: 1px solid var( --color-muted, #dddddd ) !important;
+			border-radius: 12px !important;
+			box-shadow: 0 8px 20px rgba( 0, 0, 0, 0.08 ) !important;
+			padding: 8px !important;
+		}
+		.agents-manager-chat--undocked [data-slot="chat-footer"] > [data-slot="suggestions"]
+		.Suggestions-module_button {
+			background: var( --color-background, #ffffff ) !important;
+		}
 
 	`;
 	document.head.appendChild( style );
