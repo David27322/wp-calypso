@@ -51,7 +51,7 @@ const PluginsCategoryResultsPage = ( { category, siteSlug, sites } ) => {
 				site={ siteSlug }
 				showPlaceholders={ isFetching }
 				currentSites={ sites }
-				variant={ PluginsBrowserListVariant.InfiniteScroll }
+				variant={ PluginsBrowserListVariant.Paginated }
 				extended
 				injectAfterIndex={ isMarketplaceRedesign ? 12 : undefined }
 				injectElement={ isMarketplaceRedesign ? <BusinessPlanBanner /> : undefined }
